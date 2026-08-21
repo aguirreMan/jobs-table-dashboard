@@ -1,4 +1,5 @@
 export interface ApplicationProps {
+  id: number,
   company: string,
   role: string,
   location: string,

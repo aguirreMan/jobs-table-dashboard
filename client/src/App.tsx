@@ -1,52 +1,57 @@
 import { useState, useEffect } from 'react'
 import type { ApplicationProps } from './types'
+import Table from './components/Table'
 
 function App() {
   const [applications, setApplications] = useState<ApplicationProps[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const abortController = new AbortController()
     async function fetchApplications() {
-      const response = await fetch('http://localhost:3000/applications')
-      const data = await response.json()
-      setApplications(data)
+      try {
+        setLoading(true)
+        const response = await fetch('http://localhost:3000/applications', { signal: abortController.signal })
+        if (!response.ok) {
+           throw new Error('Failed to fetch applications')
+         }
+
+        const data: ApplicationProps[] = await response.json()
+        setApplications(data)
+      } catch (err) {
+
+        if (err instanceof Error && err.name === 'AbortError') {
+          return
+        }
+        setError(err instanceof Error ? err.message : 'An error occurred fetching job applications')
+      } finally {
+        setLoading(false)
+      }
     }
     fetchApplications()
+    return () => {
+      abortController.abort()
+    }
   }, [])
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'sans-serif' }}>
-      <h2>Job Applications</h2>
+  <div className='p-20 '>
+    <h2 className='text-3xl font-bold mb-4 items-center'>
+      Job Dashboard
+      </h2>
+      {error && (
+        <p className="text-red-500">
+          {error}
+        </p>
+      )}
 
-      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '10px' }}>
-        <thead>
-          <tr style={{ textAlign: 'left', borderBottom: '2px solid #333', backgroundColor: '#f4f4f4' }}>
-            <th style={{ padding: '8px' }}>Company</th>
-            <th style={{ padding: '8px' }}>Role</th>
-            <th style={{ padding: '8px' }}>Location</th>
-            <th style={{ padding: '8px' }}>Applied Date</th>
-            <th style={{ padding: '8px' }}>Difficulty</th>
-            <th style={{ padding: '8px' }}>Type</th>
-            <th style={{ padding: '8px' }}>Source</th>
-              <th style={{ padding: '8px' }}>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {applications.map((app, index) => (
-              // Using a fallback key combination since company or role alone might repeat
-              <tr key={`${app.company}-${app.role}-${index}`} style={{ borderBottom: '1px solid #ddd' }}>
-                <td style={{ padding: '8px', fontWeight: 'bold' }}>{app.company}</td>
-                <td style={{ padding: '8px' }}>{app.role}</td>
-                <td style={{ padding: '8px' }}>{app.location}</td>
-                <td style={{ padding: '8px' }}>{app.applied_date}</td>
-                <td style={{ padding: '8px' }}>{app.difficulty}</td>
-                <td style={{ padding: '8px' }}>{app.application_type}</td>
-                <td style={{ padding: '8px' }}>{app.source}</td>
-                <td style={{ padding: '8px' }}>{app.status || 'applied'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {loading ? (
+        <p>Loading...</p>
+      ) : (
+        <Table applications={applications} />
+      )}
+  </div>
   )
 }
 
