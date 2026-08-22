@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import type { ApplicationProps } from './types'
 import Table from './components/Table'
+import ApplicationDialog from './components/ApplicationDialog'
+
 
 function App() {
   const [applications, setApplications] = useState<ApplicationProps[]>([])
@@ -51,6 +53,9 @@ function App() {
       ) : (
         <Table applications={applications} />
       )}
+      <ApplicationDialog onCreated={(application) => {
+        setApplications((prevApplications) => [...prevApplications, application])
+      }} />
   </div>
   )
 }

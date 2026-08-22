@@ -1,4 +1,4 @@
-import type { ApplicationProps } from '../types'
+import type { ApplicationProps } from '@/types'
 
 
 export default function Table({ applications }: { applications: ApplicationProps[] }) {
@@ -16,7 +16,7 @@ export default function Table({ applications }: { applications: ApplicationProps
             <th className="px-6 py-4">Application type</th>
             <th className="px-6 py-4">Source</th>
             <th className="px-6 py-4">Application Status</th>
-            <th className="px-6 py-4">Notes</th> {/* Added missing header for notes */}
+            <th className="px-6 py-4">Notes</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200 bg-white">
@@ -25,7 +25,7 @@ export default function Table({ applications }: { applications: ApplicationProps
               <td className="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">{application.company}</td>
               <td className="px-6 py-4 whitespace-nowrap">{application.role}</td>
               <td className="px-6 py-4 whitespace-nowrap">{application.location}</td>
-              <td className="px-6 py-4 whitespace-nowrap">{application. applied_date}</td>
+              <td className="px-6 py-4 whitespace-nowrap">{application.applied_date}</td>
               <td className="px-6 py-4 whitespace-nowrap">{application.difficulty}</td>
               <td className="px-6 py-4 whitespace-nowrap">{application. application_type}</td>
               <td className="px-6 py-4 whitespace-nowrap">{application.source}</td>
