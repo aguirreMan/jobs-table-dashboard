@@ -1,0 +1,59 @@
+import type { Request, Response } from 'express'
+import type { ApplicationProps } from '@/types/types'
+import { pool } from '@/db'
+
+
+export async function createApplication(req: Request, res: Response) {
+    const {
+        company,
+        role,
+        location,
+        applied_date,
+        difficulty,
+        status,
+        application_type,
+        source,
+        notes,
+    }: ApplicationProps = req.body
+
+    if (!company || !role || !applied_date || !application_type) {
+        return res.status(400).json({
+            error: 'Missing required fields: company, role, applied_date, application_type',
+        })
+    }
+
+    try {
+        const result = await pool.query(
+            `INSERT INTO applications
+                (company, role, location, applied_date, difficulty, status, application_type, source, notes)
+             VALUES ($1, $2, $3, $4, $5, COALESCE($6, 'active'), $7, $8, $9)
+             RETURNING *`,
+            [
+                company,
+                role,
+                location ?? null,
+                applied_date,
+                difficulty ?? null,
+                status,
+                application_type,
+                source ?? null,
+                notes ?? null,
+            ]
+        )
+
+        res.status(201).json(result.rows[0])
+    } catch (err) {
+        console.error('Error creating application:', err)
+        res.status(500).json({ error: 'Failed to create application' })
+    }
+}
+
+export async function getApplications(req: Request, res: Response) {
+    try {
+        const result = await pool.query('SELECT * FROM applications')
+        res.json(result.rows)
+    } catch (err) {
+        console.error('Error fetching applications:', err)
+        res.status(500).json({ error: 'Failed to fetch applications' })
+    }
+}
