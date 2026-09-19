@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import type { ApplicationProps } from '@/types/types'
+import type { ApplicationProps, SettableStatus, UpdateStatusBody } from '@/types/types'
 import { pool } from '@/db'
 
 
@@ -55,5 +55,37 @@ export async function getApplications(req: Request, res: Response) {
     } catch (err) {
         console.error('Error fetching applications:', err)
         res.status(500).json({ error: 'Failed to fetch applications' })
+    }
+}
+
+export async function updateApplicationTable(req: Request<{ id: string }, any, UpdateStatusBody>, res: Response) {
+    const { id } = req.params
+    const { status } = req.body
+
+    const validStatus: SettableStatus[] = ['active', 'contacted', 'rejected']
+
+    if (!validStatus.includes(status)) {
+        return res.status(400).json({
+            message: 'Invalid application status'
+        })
+    }
+
+    try {
+        const updatedResult = await pool.query(
+            `UPDATE applications
+            SET status = $1
+            WHERE id = $2
+            RETURNING *`,
+            [status, id]
+        )
+        if (updatedResult.rowCount === 0) {
+            return res.status(404).json({
+                message: 'Application not found'
+            })
+        }
+        return res.status(200).json(updatedResult.rows[0])
+    } catch (error) {
+        console.error('failed updating error', error)
+        res.status(500).json({ error: 'Failed to update application' })
     }
 }

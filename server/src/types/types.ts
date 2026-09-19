@@ -4,8 +4,16 @@ export interface ApplicationProps {
   location: string,
   applied_date: string,
   difficulty: 'fair-game' | 'reach' | 'moonshot'
-  status?: 'active' | 'contacted' | 'rejected'
+  status?: SettableStatus
   application_type: 'tailored' | 'quick-apply'
   source: string,
   notes?: string,
 }
+
+export type ApplicationStatus = 'active' | 'contacted' | 'rejected' | 'ghosted'
+
+export interface UpdateStatusBody {
+  status: SettableStatus
+}
+
+export type SettableStatus = Exclude<ApplicationStatus, 'ghosted'>
