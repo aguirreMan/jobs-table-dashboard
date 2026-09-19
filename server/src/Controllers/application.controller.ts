@@ -48,9 +48,9 @@ export async function createApplication(req: Request, res: Response) {
     }
 }
 
-export async function getApplications(req: Request, res: Response) {
+export async function getApplications(_req: Request, res: Response) {
     try {
-        const result = await pool.query('SELECT * FROM applications')
+        const result = await pool.query(`SELECT * FROM applications_with_computed_status ORDER BY applied_date DESC`)
         res.json(result.rows)
     } catch (err) {
         console.error('Error fetching applications:', err)
