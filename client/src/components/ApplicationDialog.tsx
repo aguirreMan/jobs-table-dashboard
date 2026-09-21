@@ -33,7 +33,9 @@ export default function ApplicationDialog({
 
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add application</DialogTitle>
+          <DialogTitle>
+            Add application
+          </DialogTitle>
 
           <DialogDescription>
             Enter the details for the job application you want to track.

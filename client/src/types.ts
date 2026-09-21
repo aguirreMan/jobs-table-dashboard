@@ -7,7 +7,7 @@ export interface ApplicationProps {
   difficulty: 'fair-game' | 'reach' | 'moonshot'
   status: SettableStatus
   effective_status: ApplicationStatus
-  application_type: 'tailored' | 'quick-apply'
+  application_type: 'tailored fully' | 'quick-apply' | 'tailored resume'
   source: string
   notes: string | null
   created_at: string

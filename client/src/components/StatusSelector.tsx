@@ -18,7 +18,7 @@ export default function StatusSelector({ applicationId, currentStatus, isUpdatin
                 void onStatusChange(applicationId, status)
             }}
         >
-            <SelectTrigger className="min-w-36 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700">
+            <SelectTrigger className="min-w-36">
                 <SelectValue
                     placeholder={isUpdating ? 'updating' : 'changing status'}
                 />

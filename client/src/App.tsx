@@ -70,29 +70,50 @@ function App() {
   }
 
   return (
-    <div className='p-20 '>
-      <h2 className='text-3xl font-bold mb-4 items-center'>
-        Job Dashboard
-      </h2>
-      {error && (
-        <p className="text-red-500">
-          {error}
-        </p>
-      )}
+    <main className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto max-w-[1600px] px-6 py-10 lg:px-10">
+        <header className="mb-8 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Job Dashboard
+            </h1>
 
-      {loading ? (
-        <p>Loading...</p>
-      ) : (
-        <Table
-          applications={applications}
-          onStatusChange={updateTableStatus}
-          updatingId={updateId}
-        />
-      )}
-      <ApplicationDialog onCreated={(application) => {
-        setApplications((prevApplications) => [...prevApplications, application])
-      }} />
-    </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Track applications, outcomes, and your job search.
+            </p>
+          </div>
+          <ApplicationDialog
+            onCreated={(application) => {
+              setApplications((prevApplications) => [
+                ...prevApplications,
+                application,
+              ])
+            }}
+          />
+
+        </header>
+
+        {error && (
+          <div className="mb-6 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3">
+            <p className="text-sm text-destructive">
+              {error}
+            </p>
+          </div>
+        )}
+
+        {loading ? (
+          <p className="text-sm text-muted-foreground">
+            Loading applications...
+          </p>
+        ) : (
+          <Table
+            applications={applications}
+            onStatusChange={updateTableStatus}
+            updatingId={updateId}
+          />
+        )}
+      </div>
+    </main>
   )
 }
 

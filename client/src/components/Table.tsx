@@ -12,23 +12,30 @@ export default function Table({ applications, onStatusChange, updatingId }: Tabl
   function colorRow(status: ApplicationStatus) {
     switch (status) {
       case 'active':
-        return 'bg-emerald-50 dark:bg-emerald-950/20'
+        return 'bg-status-active'
       case 'contacted':
-        return 'bg-blue-50 dark:bg-blue-950/20'
+        return 'bg-status-contacted'
       case 'rejected':
-        return 'bg-rose-50 dark:bg-rose-950/20'
+        return 'bg-status-rejected'
       case 'ghosted':
-        return 'bg-red-900 dark:bg-zinc-800/50 text-slate-500 dark:text-zinc-400 line-through/opacity-70'
+        return 'bg-status-ghosted text-muted-foreground'
       default:
-        return 'bg-white dark:bg-zinc-900'
+        return 'bg-card'
     }
+  }
+
+
+  const difficultyColor: Record<string, string> = {
+    'fair-game': 'text-difficulty-fair-game',
+    'reach': 'text-difficulty-reach',
+    'moonshot': 'text-difficulty-moonshot',
   }
 
   return (
     // Responsive wrapper prevents layout breaking on small screens
-    <div className="w-full overflow-x-auto mt-10 rounded-xl border border-slate-200 shadow-sm">
-      <table className="w-full border-collapse text-left text-sm text-slate-600">
-        <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-700 border-b border-slate-200">
+    <div className="w-full overflow-x-auto mt-10 rounded-xl border border-border shadow-sm">
+      <table className="w-full border-collapse text-left text-sm text-card-foreground">
+        <thead className="bg-secondary text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           <tr>
             <th className="px-6 py-4">Company</th>
             <th className="px-6 py-4">Role</th>
@@ -42,37 +49,39 @@ export default function Table({ applications, onStatusChange, updatingId }: Tabl
             <th className="px-6 py-4">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200 bg-white">
+        <tbody className="divide-y divide-border bg-card">
           {applications.map((application) => (
             <tr
               key={application.id}
               className={`${colorRow(application.effective_status)} hover:brightness-95 dark:hover:brightness-110 transition-all`}
             >
-              <td className="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">
+              <td className="px-6 py-4 font-semibold text-foreground whitespace-nowrap">
                 {application.company}
               </td>
 
-              <td className="px-6 py-4 whitespace-nowrap">
+              <td className="px-6 py-4 text-foreground whitespace-nowrap">
                 {application.role}
               </td>
 
-              <td className="px-6 py-4 whitespace-nowrap">
+              <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
                 {application.location ?? '—'}
               </td>
 
-              <td className="px-6 py-4 whitespace-nowrap">
+              <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
                 {application.applied_date}
               </td>
 
-              <td className="px-6 py-4 whitespace-nowrap">
+              <td className={`px-6 py-4 whitespace-nowrap font-medium ${difficultyColor[application.difficulty] ?? 'text-muted-foreground'
+                }`}
+              >
                 {application.difficulty}
               </td>
 
-              <td className="px-6 py-4 whitespace-nowrap">
+              <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
                 {application.application_type}
               </td>
 
-              <td className="px-6 py-4 whitespace-nowrap">
+              <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
                 {application.source}
               </td>
 
@@ -80,7 +89,7 @@ export default function Table({ applications, onStatusChange, updatingId }: Tabl
                 {application.effective_status}
               </td>
 
-              <td className="px-6 py-4 max-w-xs truncate">
+              <td className="px-6 py-4 max-w-xs text-muted-foreground truncate">
                 {application.notes}
               </td>
 
