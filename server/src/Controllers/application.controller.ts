@@ -25,9 +25,9 @@ export async function createApplication(req: Request, res: Response) {
     try {
         const result = await pool.query(
             `INSERT INTO applications
-                (company, role, location, applied_date, difficulty, status, application_type, source, notes)
-             VALUES ($1, $2, $3, $4, $5, COALESCE($6, 'active'), $7, $8, $9)
-             RETURNING *`,
+            (company, role, location, applied_date, difficulty, status, application_type, source, notes)
+            VALUES ($1, $2, $3, $4, $5, COALESCE($6, 'active'), $7, $8, $9)
+            RETURNING id`,
             [
                 company,
                 role,
@@ -41,7 +41,14 @@ export async function createApplication(req: Request, res: Response) {
             ]
         )
 
-        res.status(201).json(result.rows[0])
+        const createdResult = await pool.query(
+            `SELECT *
+            FROM applications_with_computed_status
+            WHERE id = $1`,
+            [result.rows[0].id]
+        )
+
+        res.status(201).json(createdResult.rows[0])
     } catch (err) {
         console.error('Error creating application:', err)
         res.status(500).json({ error: 'Failed to create application' })

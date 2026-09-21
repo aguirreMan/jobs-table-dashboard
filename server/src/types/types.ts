@@ -5,7 +5,7 @@ export interface ApplicationProps {
   applied_date: string,
   difficulty: 'fair-game' | 'reach' | 'moonshot'
   status?: SettableStatus
-  application_type: 'tailored' | 'quick-apply'
+  application_type: 'tailored-fully' | 'quick-apply' | 'tailored-resume'
   source: string,
   notes?: string,
 }
