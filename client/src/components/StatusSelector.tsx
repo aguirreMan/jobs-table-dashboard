@@ -6,6 +6,7 @@ interface StatusSelectProps {
     currentStatus: SettableStatus
     isUpdating: boolean
     onStatusChange: (id: number, status: SettableStatus) => Promise<void>
+
 }
 
 export default function StatusSelector({ applicationId, currentStatus, isUpdating, onStatusChange }: StatusSelectProps) {
@@ -34,7 +35,6 @@ export default function StatusSelector({ applicationId, currentStatus, isUpdatin
                     Rejected
                 </SelectItem>
             </SelectContent>
-
         </Select>
     )
 }

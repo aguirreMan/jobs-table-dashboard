@@ -1,14 +1,17 @@
 import type { ApplicationProps, ApplicationStatus, SettableStatus } from '@/types'
 import StatusSelector from './StatusSelector'
+import ApplicationActions from './ApplicationActions'
 
 interface TableProps {
   applications: ApplicationProps[]
   onStatusChange: (id: number, status: SettableStatus) => Promise<void>
   updatingId: number | null
+  onDelete: (id: number) => Promise<void>
+  deletingId: number | null
 }
 
 
-export default function Table({ applications, onStatusChange, updatingId }: TableProps) {
+export default function Table({ applications, onStatusChange, updatingId, onDelete, deletingId }: TableProps) {
   function colorRow(status: ApplicationStatus) {
     switch (status) {
       case 'active':
@@ -47,6 +50,7 @@ export default function Table({ applications, onStatusChange, updatingId }: Tabl
             <th className="px-6 py-4">Application Status</th>
             <th className="px-6 py-4">Notes</th>
             <th className="px-6 py-4">Actions</th>
+            <th className='px-6 py-4'>Settings</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border bg-card">
@@ -99,6 +103,13 @@ export default function Table({ applications, onStatusChange, updatingId }: Tabl
                   currentStatus={application.status}
                   isUpdating={updatingId === application.id}
                   onStatusChange={onStatusChange}
+                />
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap">
+                <ApplicationActions
+                  applicationId={application.id}
+                  onDelete={onDelete}
+                  isDeleting={deletingId === application.id}
                 />
               </td>
             </tr>

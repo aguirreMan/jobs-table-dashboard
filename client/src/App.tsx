@@ -39,6 +39,8 @@ function App() {
   }, [])
 
   const [updateId, setUpdatedId] = useState<number | null>(null)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
+
 
   async function updateTableStatus(id: number, status: SettableStatus) {
     try {
@@ -66,6 +68,29 @@ function App() {
       setError(error instanceof Error ? error.message : 'Failed to update application status')
     } finally {
       setUpdatedId(null)
+    }
+  }
+
+  async function deleteJobApplication(id: number) {
+    try {
+      setDeletingId(id)
+      setError(null)
+
+      // 1. Fixed URL to include /api prefix
+      const response = await fetch(`http://localhost:3000/api/applications/${id}`, {
+        method: 'DELETE',
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to delete the application')
+      }
+
+      // 2. Directly update the single source of truth (applications state)
+      setApplications((prev) => prev.filter((application) => application.id !== id))
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Failed to delete application')
+    } finally {
+      setDeletingId(null) // 3. Reset loading state for the button/spinner
     }
   }
 
@@ -109,7 +134,9 @@ function App() {
           <Table
             applications={applications}
             onStatusChange={updateTableStatus}
+            onDelete={deleteJobApplication}
             updatingId={updateId}
+            deletingId={deletingId}
           />
         )}
       </div>
