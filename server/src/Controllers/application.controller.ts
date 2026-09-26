@@ -96,3 +96,31 @@ export async function updateApplicationTable(req: Request<{ id: string }, any, U
         res.status(500).json({ error: 'Failed to update application' })
     }
 }
+
+export async function deleteJob(req: Request, res: Response) {
+    const { id } = req.params
+
+    const deletableJobId = `DELETE FROM Applications where id = \$1 RETURNING *;`
+
+
+    try {
+        const deleteResult = await pool.query(deletableJobId, [id])
+        if (deleteResult.rowCount === 0) {
+            return res.status(404).json({
+                success: false,
+                message: `Item with ID ${id} not found.`
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: `Application with ID ${id} has been deleted sucessfully`
+        })
+    } catch (error) {
+        console.error('Database error during deletion:', error)
+        return res.status(500).json({
+            success: false,
+            message: 'An internal server error occurred while deleting the resource.'
+        })
+    }
+}
