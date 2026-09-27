@@ -97,6 +97,7 @@ export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
           value={formData.location ?? ''}
           onChange={handleInputChange}
           placeholder="San Francisco CA or Remote"
+          required
         />
       </FormField>
 
@@ -142,7 +143,7 @@ export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
           <SelectContent>
             <SelectItem value="tailored-fully">Tailored fully</SelectItem>
             <SelectItem value="quick-apply">Quick Apply</SelectItem>
-            <SelectItem value="tailored-resume">Cover not allowed</SelectItem>
+            <SelectItem value="tailored-resume">Tailored Resume</SelectItem>
           </SelectContent>
         </Select>
       </FormField>
@@ -154,6 +155,7 @@ export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
           value={formData.source}
           onChange={handleInputChange}
           placeholder="LinkedIn, referral, company website..."
+          required
         />
       </FormField>
 

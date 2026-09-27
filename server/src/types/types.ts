@@ -17,3 +17,12 @@ export interface UpdateStatusBody {
 }
 
 export type SettableStatus = Exclude<ApplicationStatus, 'ghosted'>
+
+export type UpdateApplicationFieldsProps = Partial<
+  Pick<
+    ApplicationProps,
+    'role' | 'location' | 'difficulty' | 'notes' | 'status'
+  >
+>
+
+export type EditableField = keyof UpdateApplicationFieldsProps

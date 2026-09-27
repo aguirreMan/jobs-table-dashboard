@@ -1,26 +1,68 @@
 import type { Request, Response } from 'express'
-import type { ApplicationProps, SettableStatus, UpdateStatusBody } from '@/types/types'
+import type { ApplicationProps, SettableStatus, EditableField } from '@/types/types'
 import { pool } from '@/db'
 
 
-export async function createApplication(req: Request, res: Response) {
-    const {
-        company,
-        role,
-        location,
-        applied_date,
-        difficulty,
-        status,
-        application_type,
-        source,
-        notes,
-    }: ApplicationProps = req.body
+export async function createApplication(req: Request<unknown, unknown, unknown>, res: Response) {
 
-    if (!company || !role || !applied_date || !application_type) {
-        return res.status(400).json({
-            error: 'Missing required fields: company, role, applied_date, application_type',
-        })
-    }
+  const body = req.body
+
+  if(typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid request body'
+    })
+  }
+  const application = body as Record<string, unknown>
+  const {
+    company,
+    role,
+    location,
+    applied_date,
+    difficulty,
+    status,
+    application_type,
+    source,
+    notes,
+  } = application
+
+  const nonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
+  const validDate = (value: unknown): value is string => typeof value === 'string' && !isNaN(Date.parse(value))
+
+  const validDifficulties: readonly ApplicationProps['difficulty'][] = ['fair-game', 'reach', 'moonshot']
+
+  const validApplicationTypes: readonly ApplicationProps['application_type'][] = ['tailored-fully', 'quick-apply', 'tailored-resume']
+
+   const validStatuses: readonly SettableStatus[] = ['active', 'contacted', 'rejected']
+
+  if (
+    !nonEmptyString(company) ||
+    !nonEmptyString(role) ||
+    !nonEmptyString(location) ||
+    !validDate(applied_date) ||
+    !validApplicationTypes.includes(application_type as ApplicationProps['application_type']) ||
+    !nonEmptyString(source) ||
+    !validDifficulties.includes(difficulty as ApplicationProps['difficulty']) ||
+    (notes !== undefined && typeof notes !== 'string') ||
+    (status !== undefined && !validStatuses.includes(status as SettableStatus))
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: 'Missing required fields: company, role, applied_date, application_type, source, difficulty, location',
+    })
+  }
+
+  const validatedApplication:  ApplicationProps = {
+    company,
+      role,
+      location,
+      applied_date,
+      difficulty: difficulty as ApplicationProps['difficulty'],
+      application_type: application_type as ApplicationProps['application_type'],
+      source,
+      ...(notes !== undefined && { notes: notes as string }),
+      ...(status !== undefined && { status: status as SettableStatus }),
+  }
 
     try {
         const result = await pool.query(
@@ -29,15 +71,15 @@ export async function createApplication(req: Request, res: Response) {
             VALUES ($1, $2, $3, $4, $5, COALESCE($6, 'active'), $7, $8, $9)
             RETURNING id`,
             [
-                company,
-                role,
-                location ?? null,
-                applied_date,
-                difficulty ?? null,
-                status,
-                application_type,
-                source ?? null,
-                notes ?? null,
+              validatedApplication.company,
+              validatedApplication.role,
+              validatedApplication.location,
+              validatedApplication.applied_date,
+              validatedApplication.difficulty,
+              validatedApplication.status ?? null,
+              validatedApplication.application_type,
+              validatedApplication.source,
+              validatedApplication.notes ?? null,
             ]
         )
 
@@ -48,79 +90,146 @@ export async function createApplication(req: Request, res: Response) {
             [result.rows[0].id]
         )
 
-        res.status(201).json(createdResult.rows[0])
+        return res.status(201).json(createdResult.rows[0])
     } catch (err) {
         console.error('Error creating application:', err)
-        res.status(500).json({ error: 'Failed to create application' })
+        return res.status(500).json({ error: 'Failed to create application' })
     }
 }
 
 export async function getApplications(_req: Request, res: Response) {
     try {
         const result = await pool.query(`SELECT * FROM applications_with_computed_status ORDER BY applied_date DESC`)
-        res.json(result.rows)
+        return res.json(result.rows)
     } catch (err) {
         console.error('Error fetching applications:', err)
-        res.status(500).json({ error: 'Failed to fetch applications' })
+        return res.status(500).json({ error: 'Failed to fetch applications' })
     }
 }
 
-export async function updateApplicationTable(req: Request<{ id: string }, any, UpdateStatusBody>, res: Response) {
-    const { id } = req.params
-    const { status } = req.body
+export async function updateApplicationTable(req: Request<{ id: string }, unknown, unknown>, res: Response) {
+  const { id } = req.params
+  const body = req.body
+  const applicationId = Number(id)
 
-    const validStatus: SettableStatus[] = ['active', 'contacted', 'rejected']
+  if (!Number.isInteger(applicationId) || applicationId <= 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid application id'
+    })
+  }
 
-    if (!validStatus.includes(status)) {
-        return res.status(400).json({
-            message: 'Invalid application status'
-        })
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return res.status(400).json({
+      message: 'Invalid request body'
+    })
+  }
+
+  const updates = body as Record<string, unknown>
+  const suppliedFields = Object.keys(updates)
+
+  if (suppliedFields.length === 0) {
+    return res.status(400).json({ message: 'No fields provided to update' })
+  }
+
+
+  const editableFields: readonly EditableField[] = [
+    'role',
+    'location',
+    'difficulty',
+    'notes',
+    'status',
+  ] as const
+
+  const validStatuses: readonly SettableStatus[] = ['active', 'contacted', 'rejected']
+  const validDifficulties: readonly ApplicationProps['difficulty'][] = ['fair-game', 'reach', 'moonshot']
+
+  if (suppliedFields.some(field => !editableFields.includes(field as EditableField))) {
+    return res.status(400).json({
+      message: 'Invalid field provided'
+    })
+  }
+
+  if (updates.role !== undefined && typeof updates.role !== 'string') {
+    return res.status(400).json({
+      message: 'Invalid role provided'
+    })
+  }
+
+  if (updates.location !== undefined && typeof updates.location !== 'string') {
+    return res.status(400).json({
+      message: 'Invalid location provided'
+    })
+  }
+
+  if (updates.notes !== undefined && typeof updates.notes !== 'string') {
+    return res.status(400).json({
+      message: 'Invalid notes provided'
+    })
+  }
+
+  if (updates.status !== undefined && !validStatuses.includes(updates.status as SettableStatus)) {
+    return res.status(400).json({
+      message: 'Invalid status provided'
+    })
+  }
+
+  if (updates.difficulty !== undefined && !validDifficulties.includes(updates.difficulty as ApplicationProps['difficulty'])) {
+    return res.status(400).json({
+      message: 'Invalid difficulty provided'
+    })
+  }
+
+  try {
+    const updatedResult = await pool.query(
+      `UPDATE applications
+      SET ${suppliedFields.map((field, index) => `${field} = $${index + 1}`).join(', ')}
+      WHERE id = $${suppliedFields.length + 1}
+      RETURNING *`,
+      [...suppliedFields.map(field => updates[field]), id]
+    )
+    if (updatedResult.rowCount === 0) {
+      return res.status(404).json({
+        message: 'Application not found'
+      })
     }
-
-    try {
-        const updatedResult = await pool.query(
-            `UPDATE applications
-            SET status = $1
-            WHERE id = $2
-            RETURNING *`,
-            [status, id]
-        )
-        if (updatedResult.rowCount === 0) {
-            return res.status(404).json({
-                message: 'Application not found'
-            })
-        }
-        return res.status(200).json(updatedResult.rows[0])
-    } catch (error) {
-        console.error('failed updating error', error)
-        res.status(500).json({ error: 'Failed to update application' })
-    }
+    return res.status(200).json(updatedResult.rows[0])
+  } catch (error) {
+    console.error('failed updating error', error)
+    res.status(500).json({ error: 'Failed to update application' })
+  }
 }
 
-export async function deleteJob(req: Request, res: Response) {
-    const { id } = req.params
+export async function deleteJob(req: Request<{ id: string }, unknown, unknown>, res: Response) {
+  const { id } = req.params
+  const applicationId = Number(id)
 
-    const deletableJobId = `DELETE FROM Applications where id = \$1 RETURNING *;`
+  if (!Number.isInteger(applicationId) || applicationId <= 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid application id'
+    })
+  }
 
+  const deletableJobId = `DELETE FROM Applications where id = $1;`
 
-    try {
-        const deleteResult = await pool.query(deletableJobId, [id])
-        if (deleteResult.rowCount === 0) {
-            return res.status(404).json({
-                success: false,
-                message: `Item with ID ${id} not found.`
-            })
-        }
-
-        return res.status(200).json({
-            success: true,
-            message: `Application with ID ${id} has been deleted sucessfully`
-        })
-    } catch (error) {
-        console.error('Database error during deletion:', error)
-        return res.status(500).json({
-            success: false,
-            message: 'An internal server error occurred while deleting the resource.'
-        })
+  try {
+    const deleteResult = await pool.query(deletableJobId, [applicationId])
+    if (deleteResult.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Application not found',
+      })
     }
+    return res.status(200).json({
+      success: true,
+      message: 'Application deleted successfully'
+    })
+  } catch (error) {
+    console.error('failed deleting error', error)
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete application',
+    })
+  }
 }
