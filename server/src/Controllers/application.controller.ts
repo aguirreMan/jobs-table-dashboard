@@ -7,7 +7,7 @@ export async function createApplication(req: Request<unknown, unknown, unknown>,
 
   const body = req.body
 
-  if(typeof body !== 'object' || body === null || Array.isArray(body)) {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     return res.status(400).json({
       success: false,
       message: 'Invalid request body'
@@ -33,7 +33,7 @@ export async function createApplication(req: Request<unknown, unknown, unknown>,
 
   const validApplicationTypes: readonly ApplicationProps['application_type'][] = ['tailored-fully', 'quick-apply', 'tailored-resume']
 
-   const validStatuses: readonly SettableStatus[] = ['active', 'contacted', 'rejected']
+  const validStatuses: readonly SettableStatus[] = ['active', 'contacted', 'rejected']
 
   if (
     !nonEmptyString(company) ||
@@ -52,59 +52,59 @@ export async function createApplication(req: Request<unknown, unknown, unknown>,
     })
   }
 
-  const validatedApplication:  ApplicationProps = {
+  const validatedApplication: ApplicationProps = {
     company,
-      role,
-      location,
-      applied_date,
-      difficulty: difficulty as ApplicationProps['difficulty'],
-      application_type: application_type as ApplicationProps['application_type'],
-      source,
-      ...(notes !== undefined && { notes: notes as string }),
-      ...(status !== undefined && { status: status as SettableStatus }),
+    role,
+    location,
+    applied_date,
+    difficulty: difficulty as ApplicationProps['difficulty'],
+    application_type: application_type as ApplicationProps['application_type'],
+    source,
+    ...(notes !== undefined && { notes: notes as string }),
+    ...(status !== undefined && { status: status as SettableStatus }),
   }
 
-    try {
-        const result = await pool.query(
-            `INSERT INTO applications
+  try {
+    const result = await pool.query(
+      `INSERT INTO applications
             (company, role, location, applied_date, difficulty, status, application_type, source, notes)
             VALUES ($1, $2, $3, $4, $5, COALESCE($6, 'active'), $7, $8, $9)
             RETURNING id`,
-            [
-              validatedApplication.company,
-              validatedApplication.role,
-              validatedApplication.location,
-              validatedApplication.applied_date,
-              validatedApplication.difficulty,
-              validatedApplication.status ?? null,
-              validatedApplication.application_type,
-              validatedApplication.source,
-              validatedApplication.notes ?? null,
-            ]
-        )
+      [
+        validatedApplication.company,
+        validatedApplication.role,
+        validatedApplication.location,
+        validatedApplication.applied_date,
+        validatedApplication.difficulty,
+        validatedApplication.status ?? null,
+        validatedApplication.application_type,
+        validatedApplication.source,
+        validatedApplication.notes ?? null,
+      ]
+    )
 
-        const createdResult = await pool.query(
-            `SELECT *
+    const createdResult = await pool.query(
+      `SELECT *
             FROM applications_with_computed_status
             WHERE id = $1`,
-            [result.rows[0].id]
-        )
+      [result.rows[0].id]
+    )
 
-        return res.status(201).json(createdResult.rows[0])
-    } catch (err) {
-        console.error('Error creating application:', err)
-        return res.status(500).json({ error: 'Failed to create application' })
-    }
+    return res.status(201).json(createdResult.rows[0])
+  } catch (err) {
+    console.error('Error creating application:', err)
+    return res.status(500).json({ error: 'Failed to create application' })
+  }
 }
 
 export async function getApplications(_req: Request, res: Response) {
-    try {
-        const result = await pool.query(`SELECT * FROM applications_with_computed_status ORDER BY applied_date DESC`)
-        return res.json(result.rows)
-    } catch (err) {
-        console.error('Error fetching applications:', err)
-        return res.status(500).json({ error: 'Failed to fetch applications' })
-    }
+  try {
+    const result = await pool.query(`SELECT * FROM applications_with_computed_status ORDER BY applied_date DESC`)
+    return res.json(result.rows)
+  } catch (err) {
+    console.error('Error fetching applications:', err)
+    return res.status(500).json({ error: 'Failed to fetch applications' })
+  }
 }
 
 export async function updateApplicationTable(req: Request<{ id: string }, unknown, unknown>, res: Response) {
@@ -134,15 +134,20 @@ export async function updateApplicationTable(req: Request<{ id: string }, unknow
 
 
   const editableFields: readonly EditableField[] = [
+    'company',
     'role',
     'location',
+    'applied_date',
     'difficulty',
-    'notes',
     'status',
+    'application_type',
+    'source',
+    'notes',
   ] as const
 
   const validStatuses: readonly SettableStatus[] = ['active', 'contacted', 'rejected']
   const validDifficulties: readonly ApplicationProps['difficulty'][] = ['fair-game', 'reach', 'moonshot']
+  const validApplicationTypes: readonly ApplicationProps['application_type'][] = ['tailored-fully', 'tailored-resume', 'quick-apply']
 
   if (suppliedFields.some(field => !editableFields.includes(field as EditableField))) {
     return res.status(400).json({
@@ -150,15 +155,40 @@ export async function updateApplicationTable(req: Request<{ id: string }, unknow
     })
   }
 
-  if (updates.role !== undefined && typeof updates.role !== 'string') {
+  if (updates.company !== undefined && (typeof updates.company !== 'string' || updates.company.trim() === '')) {
+    return res.status(400).json({
+      message: 'Invalid company provided'
+    })
+  }
+
+  if (updates.role !== undefined && (typeof updates.role !== 'string' || updates.role.trim() === '')) {
     return res.status(400).json({
       message: 'Invalid role provided'
     })
   }
 
-  if (updates.location !== undefined && typeof updates.location !== 'string') {
+  if (updates.location !== undefined && (typeof updates.location !== 'string' || updates.location.trim() === '')) {
     return res.status(400).json({
       message: 'Invalid location provided'
+    })
+  }
+
+  if (updates.applied_date !== undefined && typeof updates.applied_date !== 'string') {
+    return res.status(400).json({
+      message: 'Invalid date change'
+    })
+  }
+
+
+  if (updates.application_type !== undefined && !validApplicationTypes.includes(updates.application_type as ApplicationProps['application_type'])) {
+    return res.status(400).json({
+      message: 'Invalid application type provided'
+    })
+  }
+
+  if (updates.source !== undefined && (typeof updates.source !== 'string' || updates.source.trim() === '')) {
+    return res.status(400).json({
+      message: 'Invalid source provided',
     })
   }
 
@@ -176,7 +206,7 @@ export async function updateApplicationTable(req: Request<{ id: string }, unknow
 
   if (updates.difficulty !== undefined && !validDifficulties.includes(updates.difficulty as ApplicationProps['difficulty'])) {
     return res.status(400).json({
-      message: 'Invalid difficulty provided'
+      message: 'Invalid change in difficulty provided'
     })
   }
 
@@ -186,7 +216,7 @@ export async function updateApplicationTable(req: Request<{ id: string }, unknow
       SET ${suppliedFields.map((field, index) => `${field} = $${index + 1}`).join(', ')}
       WHERE id = $${suppliedFields.length + 1}
       RETURNING *`,
-      [...suppliedFields.map(field => updates[field]), id]
+      [...suppliedFields.map(field => updates[field]), applicationId]
     )
     if (updatedResult.rowCount === 0) {
       return res.status(404).json({

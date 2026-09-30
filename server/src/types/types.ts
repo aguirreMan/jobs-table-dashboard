@@ -12,17 +12,9 @@ export interface ApplicationProps {
 
 export type ApplicationStatus = 'active' | 'contacted' | 'rejected' | 'ghosted'
 
-export interface UpdateStatusBody {
-  status: SettableStatus
-}
 
 export type SettableStatus = Exclude<ApplicationStatus, 'ghosted'>
 
-export type UpdateApplicationFieldsProps = Partial<
-  Pick<
-    ApplicationProps,
-    'role' | 'location' | 'difficulty' | 'notes' | 'status'
-  >
->
+export type UpdateApplicationFieldsProps = Partial<ApplicationProps>
 
 export type EditableField = keyof UpdateApplicationFieldsProps
