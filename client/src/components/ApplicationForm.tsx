@@ -18,7 +18,7 @@ const initialFormData: FormData = {
   location: '',
   applied_date: '',
   difficulty: 'fair-game',
-  application_type: 'tailored fully',
+  application_type: 'tailored-fully',
   source: '',
   notes: '',
 }
@@ -94,7 +94,7 @@ export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
         <Input
           id="location"
           name="location"
-          value={formData.location ?? ''}
+          value={formData.location}
           onChange={handleInputChange}
           placeholder="San Francisco CA or Remote"
           required
