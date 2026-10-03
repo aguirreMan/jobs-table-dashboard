@@ -3,8 +3,18 @@ import type { ApplicationProps, SettableStatus, EditableField } from '@/types/ty
 import { pool } from '@/db'
 
 
-export async function createApplication(req: Request<unknown, unknown, unknown>, res: Response) {
+function isValidatingApplicationDate(date: unknown): date is string {
+  if (typeof date !== 'string') {
+    return false
+  }
+  const applicationDate = new Date(date)
+  if (Number.isNaN(applicationDate.getTime())) {
+    return false
+  }
+  return applicationDate <= new Date()
+}
 
+export async function createApplication(req: Request<unknown, unknown, unknown>, res: Response) {
   const body = req.body
 
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
@@ -27,7 +37,6 @@ export async function createApplication(req: Request<unknown, unknown, unknown>,
   } = application
 
   const nonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
-  const validDate = (value: unknown): value is string => typeof value === 'string' && !isNaN(Date.parse(value))
 
   const validDifficulties: readonly ApplicationProps['difficulty'][] = ['fair-game', 'reach', 'moonshot']
 
@@ -39,7 +48,7 @@ export async function createApplication(req: Request<unknown, unknown, unknown>,
     !nonEmptyString(company) ||
     !nonEmptyString(role) ||
     !nonEmptyString(location) ||
-    !validDate(applied_date) ||
+    !isValidatingApplicationDate(applied_date) ||
     !validApplicationTypes.includes(application_type as ApplicationProps['application_type']) ||
     !nonEmptyString(source) ||
     !validDifficulties.includes(difficulty as ApplicationProps['difficulty']) ||
@@ -107,6 +116,7 @@ export async function getApplications(_req: Request, res: Response) {
   }
 }
 
+
 export async function updateApplicationTable(req: Request<{ id: string }, unknown, unknown>, res: Response) {
   const { id } = req.params
   const body = req.body
@@ -173,9 +183,9 @@ export async function updateApplicationTable(req: Request<{ id: string }, unknow
     })
   }
 
-  if (updates.applied_date !== undefined && typeof updates.applied_date !== 'string') {
+  if (updates.applied_date !== undefined &&  !isValidatingApplicationDate(updates.applied_date)) {
     return res.status(400).json({
-      message: 'Invalid date change'
+      message: 'Applied Date must be a valid date and not into the future'
     })
   }
 
