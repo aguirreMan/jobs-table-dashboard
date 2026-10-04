@@ -1,18 +1,23 @@
 import { useState } from 'react'
+import type { ApplicationProps } from '@/types'
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog'
 import { EllipsisIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import ApplicationEditor from './ApplicationEditor'
 
 interface ApplicationActionsProps {
     applicationId: number
+    application: ApplicationProps
     isDeleting: boolean
     onDelete: (id: number) => Promise<void>
+    onUpdated: (application: ApplicationProps) => void
 }
 
-export default function ApplicationActions({ applicationId, isDeleting, onDelete }: ApplicationActionsProps) {
+export default function ApplicationActions({ applicationId, application, isDeleting, onDelete, onUpdated }: ApplicationActionsProps) {
     const [alertDialog, setAlertDialog] = useState(false)
+    const [editDialog, setEditDialog] = useState(false)
     return (
         <>
             <DropdownMenu>
@@ -42,9 +47,13 @@ export default function ApplicationActions({ applicationId, isDeleting, onDelete
                         <DropdownMenuLabel>
                             Application Actions
                         </DropdownMenuLabel>
-                        <DropdownMenuItem>
-                            Edit Notes
+                        <DropdownMenuItem
+                            variant='default'
+                            onClick={() => setEditDialog(true)}
+                        >
+                            Edit Application
                         </DropdownMenuItem>
+
 
                         <DropdownMenuItem
                             variant="destructive"
@@ -56,6 +65,14 @@ export default function ApplicationActions({ applicationId, isDeleting, onDelete
                     </DropdownMenuGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
+
+            <ApplicationEditor
+                open={editDialog}
+                onOpenChange={setEditDialog}
+                application={application}
+                onUpdated={onUpdated}
+            />
+
             <AlertDialog open={alertDialog} onOpenChange={setAlertDialog}>
                 <AlertDialogContent>
                     <AlertDialogHeader>

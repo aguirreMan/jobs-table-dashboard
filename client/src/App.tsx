@@ -21,7 +21,7 @@ function App() {
 
         const data: ApplicationProps[] = await response.json()
         setApplications(data)
-        console.log(data)
+        //console.log(data)
       } catch (err) {
 
         if (err instanceof Error && err.name === 'AbortError') {
@@ -137,6 +137,12 @@ function App() {
             onDelete={deleteJobApplication}
             updatingId={updateId}
             deletingId={deletingId}
+            onUpdated={(updated) => {
+              setApplications((currentApplications) =>
+                currentApplications.map((application) => application.id === updated.id ? updated : application
+                )
+              )
+            }}
           />
         )}
       </div>

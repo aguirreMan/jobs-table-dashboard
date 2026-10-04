@@ -75,14 +75,14 @@
   --chart-5: #3a3f45;
   --radius: 0.625rem;
 
-  --status-active: #3d9e63;
-  --status-contacted: #4a86c7;
-  --status-rejected: #c2565c;
+  --status-active: #04682c;
+  --status-contacted: #3576bb;
+  --status-rejected: #a1020a;
   --status-ghosted: #6b7079;
 
-  --difficulty-fair-game: #4ade80;
-  --difficulty-reach: #c2a35c;
-  --difficulty-moonshot: #7130d1;
+  --difficulty-fair-game: #67e8f9;
+  --difficulty-reach: #e6a50e;
+  --difficulty-moonshot: #b794f4;
 }
 
 @layer base {

@@ -8,10 +8,12 @@ interface TableProps {
   updatingId: number | null
   onDelete: (id: number) => Promise<void>
   deletingId: number | null
+  onUpdated: (application: ApplicationProps) => void
+
 }
 
 
-export default function Table({ applications, onStatusChange, updatingId, onDelete, deletingId }: TableProps) {
+export default function Table({ applications, onStatusChange, updatingId, onDelete, deletingId, onUpdated }: TableProps) {
   function colorRow(status: ApplicationStatus) {
     switch (status) {
       case 'active':
@@ -49,7 +51,7 @@ export default function Table({ applications, onStatusChange, updatingId, onDele
             <th className="px-6 py-4">Source</th>
             <th className="px-6 py-4">Application Status</th>
             <th className="px-6 py-4">Notes</th>
-            <th className="px-6 py-4">Actions</th>
+            <th className="px-6 py-4">Status</th>
             <th className='px-6 py-4'>Settings</th>
           </tr>
         </thead>
@@ -68,7 +70,7 @@ export default function Table({ applications, onStatusChange, updatingId, onDele
               </td>
 
               <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
-                {application.location ?? '—'}
+                {application.location}
               </td>
 
               <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
@@ -108,8 +110,10 @@ export default function Table({ applications, onStatusChange, updatingId, onDele
               <td className="px-6 py-4 whitespace-nowrap">
                 <ApplicationActions
                   applicationId={application.id}
+                  application={application}
                   onDelete={onDelete}
                   isDeleting={deletingId === application.id}
+                  onUpdated={onUpdated}
                 />
               </td>
             </tr>

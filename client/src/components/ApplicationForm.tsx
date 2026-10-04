@@ -8,8 +8,10 @@ import type { ApplicationProps } from '@/types'
 
 type FormData = Omit<ApplicationProps, 'id' | 'notes' | 'status' | 'effective_status' | 'created_at'> & { notes: string }
 
-type ApplicationFormProps = {
+interface ApplicationFormProps {
+  application?: ApplicationProps
   onCreated?: (application: ApplicationProps) => void
+  onUpdated?: (application: ApplicationProps) => void
 }
 
 const initialFormData: FormData = {
@@ -23,10 +25,28 @@ const initialFormData: FormData = {
   notes: '',
 }
 
-export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
-  const [formData, setFormData] = useState<FormData>(initialFormData)
+export default function ApplicationForm({ application, onCreated, onUpdated }: ApplicationFormProps) {
+  const [formData, setFormData] = useState<FormData>(application
+    ? {
+      company: application.company,
+      role: application.role,
+      location: application.location,
+      applied_date: application.applied_date.slice(0, 10),
+      difficulty: application.difficulty,
+      application_type: application.application_type,
+      source: application.source,
+      notes: application.notes ?? '',
+    }
+    : initialFormData)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const isEditing = application !== undefined
+  const method = isEditing ? 'PATCH' : 'POST'
+
+  const url = isEditing
+    ? `http://localhost:3000/api/applications/${application.id}`
+    : 'http://localhost:3000/api/applications'
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name, value } = event.target
@@ -39,8 +59,8 @@ export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
     setError(null)
 
     try {
-      const response = await fetch('http://localhost:3000/api/applications', {
-        method: 'POST',
+      const response = await fetch(url, {
+        method: method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
@@ -50,18 +70,25 @@ export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
 
       if (!response.ok) {
         const data = await response.json().catch(() => null)
-        throw new Error(data?.error ?? 'Failed to add application')
+        throw new Error(data?.error ?? `Failed to ${isEditing ? 'update' : 'add'} application`)
       }
 
-      const createdApplication: ApplicationProps = await response.json()
-      onCreated?.(createdApplication)
-      setFormData(initialFormData)
+      const savedApplication: ApplicationProps = await response.json()
+
+      if (isEditing) {
+        onUpdated?.(savedApplication)
+      } else {
+        onCreated?.(savedApplication)
+        setFormData(initialFormData)
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add application')
+      setError(err instanceof Error ? err.message : `Failed to ${isEditing ? 'update' : 'add'} application`)
     } finally {
       setSubmitting(false)
     }
   }
+
+  const todaysDate = new Date().toLocaleDateString('en-CA')
 
   return (
     <form
@@ -106,6 +133,7 @@ export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
           id="applied_date"
           type="date"
           name="applied_date"
+          max={todaysDate}
           value={formData.applied_date}
           onChange={handleInputChange}
           required
@@ -176,7 +204,13 @@ export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
       )}
 
       <Button type="submit" disabled={submitting}>
-        {submitting ? 'Adding application...' : 'Add Application'}
+        {submitting
+          ? isEditing
+            ? 'Updating application...'
+            : 'Adding application...'
+          : isEditing
+            ? 'Update application'
+            : 'Add application'}
       </Button>
     </form>
   )
