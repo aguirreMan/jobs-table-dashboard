@@ -38,6 +38,12 @@ export default function ApplicationForm({ application, onCreated, onUpdated }: A
       notes: application.notes ?? '',
     }
     : initialFormData)
+
+  const todaysDate = new Date().toLocaleDateString('en-CA')
+
+
+
+
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -57,6 +63,11 @@ export default function ApplicationForm({ application, onCreated, onUpdated }: A
     event.preventDefault()
     setSubmitting(true)
     setError(null)
+
+    if (formData.applied_date > todaysDate) {
+      setError('Applied date cannot be in the future')
+      return
+    }
 
     try {
       const response = await fetch(url, {
@@ -88,7 +99,7 @@ export default function ApplicationForm({ application, onCreated, onUpdated }: A
     }
   }
 
-  const todaysDate = new Date().toLocaleDateString('en-CA')
+
 
   return (
     <form
