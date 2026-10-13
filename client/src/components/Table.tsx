@@ -3,6 +3,7 @@ import type { ApplicationProps, ApplicationStatus, SettableStatus } from '@/type
 import StatusSelector from './StatusSelector'
 import ApplicationActions from './ApplicationActions'
 import SearchBar from './SearchBar'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 interface TableProps {
   applications: ApplicationProps[]
@@ -17,6 +18,7 @@ interface TableProps {
 
 export default function Table({ applications, onStatusChange, updatingId, onDelete, deletingId, onUpdated }: TableProps) {
   const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<ApplicationStatus | 'all'>('all')
 
   function colorRow(status: ApplicationStatus) {
     switch (status) {
@@ -52,16 +54,43 @@ export default function Table({ applications, onStatusChange, updatingId, onDele
     return new Date(date).toLocaleDateString('en-US', options)
   }
 
-  const filterApplications = applications.filter((application) => {
-    return application.company.toLowerCase().includes(searchQuery) ||
-      application.role.toLowerCase().includes(searchQuery)
+  const filteredApplications = applications.filter((application) => {
+    const matchesSearch =
+      application.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      application.role.toLowerCase().includes(searchQuery.toLowerCase())
 
+    const matchesStatus =
+      statusFilter === 'all' ||
+      application.effective_status === statusFilter
+
+    return matchesSearch && matchesStatus
   })
+
+  const activeCount = applications.filter(a => a.effective_status === 'active').length
+  const contactedCount = applications.filter(a => a.effective_status === 'contacted').length
+  const rejectedCount = applications.filter(a => a.effective_status === 'rejected').length
+  const ghostedCount = applications.filter(a => a.effective_status === 'ghosted').length
 
   return (
     // Responsive wrapper prevents layout breaking on small screens
     <>
-      <SearchBar onSearch={setSearchQuery} value={searchQuery} placeholder='Browse companies or roles' />
+      <SearchBar
+        onSearch={setSearchQuery}
+        value={searchQuery}
+        placeholder='Browse companies or roles'
+      />
+
+      {/**Tab buttons here */}
+      <Tabs className="mt-4 gap-4" value={statusFilter} onValueChange={setStatusFilter}>
+        <TabsList>
+          <TabsTrigger value='all'>All ({applications.length})</TabsTrigger>
+          <TabsTrigger value="active">Active ({activeCount})</TabsTrigger>
+          <TabsTrigger value="contacted">Contacted ({contactedCount})</TabsTrigger>
+          <TabsTrigger value="rejected">Rejected ({rejectedCount})</TabsTrigger>
+          <TabsTrigger value="ghosted">Ghosted ({ghostedCount})</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
 
 
       <div className="w-full overflow-x-auto mt-10 rounded-xl border border-border shadow-sm">
@@ -78,11 +107,11 @@ export default function Table({ applications, onStatusChange, updatingId, onDele
               <th className="px-6 py-4">Application Status</th>
               <th className="px-6 py-4">Notes</th>
               <th className="px-6 py-4">Status</th>
-              <th className='px-6 py-4'>Settings</th>
+              <th className='px-6 py-4'>Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border bg-card">
-            {filterApplications.map((application) => (
+            {filteredApplications.map((application) => (
               <tr
                 key={application.id}
                 className={`${colorRow(application.effective_status)} hover:brightness-95 dark:hover:brightness-110 transition-all`}

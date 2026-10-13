@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import type { ApplicationProps, SettableStatus } from './types'
 import Table from './components/Table'
 import ApplicationDialog from './components/ApplicationDialog'
+import TableLegend from './components/TableLegend'
 
 
 function App() {
@@ -125,6 +126,10 @@ function App() {
             </p>
           </div>
         )}
+
+        <div className="mb-4">
+          <TableLegend />
+        </div>
 
         {loading ? (
           <p className="text-sm text-muted-foreground">
