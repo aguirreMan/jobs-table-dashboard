@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 3000
 const vitePort = process.env.VITE_PORT || 5173
 
 const corsOption = {
-  origin: `http://localhost:${vitePort}`,
+  origin: process.env.CLIENT_URL || `http://localhost:${vitePort}`,
 }
 
 app.use(express.json())
