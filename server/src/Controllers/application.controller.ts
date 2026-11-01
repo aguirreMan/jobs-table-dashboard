@@ -183,7 +183,7 @@ export async function updateApplicationTable(req: Request<{ id: string }, unknow
     })
   }
 
-  if (updates.applied_date !== undefined &&  !isValidatingApplicationDate(updates.applied_date)) {
+  if (updates.applied_date !== undefined && !isValidatingApplicationDate(updates.applied_date)) {
     return res.status(400).json({
       message: 'Applied Date must be a valid date and not into the future'
     })
@@ -223,9 +223,9 @@ export async function updateApplicationTable(req: Request<{ id: string }, unknow
   try {
     const updatedResult = await pool.query(
       `UPDATE applications
-      SET ${suppliedFields.map((field, index) => `${field} = $${index + 1}`).join(', ')}
-      WHERE id = $${suppliedFields.length + 1}
-      RETURNING *`,
+   SET ${suppliedFields.map((field, index) => `${field} = $${index + 1}`).join(', ')}
+   WHERE id = $${suppliedFields.length + 1}
+   RETURNING *`,
       [...suppliedFields.map(field => updates[field]), applicationId]
     )
     if (updatedResult.rowCount === 0) {
@@ -233,7 +233,13 @@ export async function updateApplicationTable(req: Request<{ id: string }, unknow
         message: 'Application not found'
       })
     }
-    return res.status(200).json(updatedResult.rows[0])
+    const applicationResult = await pool.query(
+      `SELECT *
+   FROM applications_with_computed_status
+   WHERE id = $1`,
+      [applicationId]
+    )
+    return res.status(200).json(applicationResult.rows[0])
   } catch (error) {
     console.error('failed updating error', error)
     res.status(500).json({ error: 'Failed to update application' })
