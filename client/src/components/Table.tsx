@@ -15,7 +15,6 @@ interface TableProps {
 }
 
 export default function Table({ applications, onStatusChange, updatingId, onDelete, deletingId, onUpdated }: TableProps) {
-  console.count('Table render')
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | 'all'>('all')
   const [notesExpanded, setNotesExpanded] = useState<number | null>(null)
@@ -75,8 +74,6 @@ export default function Table({ applications, onStatusChange, updatingId, onDele
 
 
   const groupApplications = useMemo(() => {
-    console.count('Grouping applications')
-
     return Object.groupBy(
       applications,
       app => app.effective_status
