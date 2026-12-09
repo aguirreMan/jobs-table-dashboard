@@ -5,8 +5,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { ApplicationProps } from '@/types'
+import { API_URL } from '@/lib/api'
 
-type FormData = Omit<ApplicationProps, 'id' | 'notes' | 'status' | 'effective_status' | 'created_at'> & { notes: string }
+type ApplicationFormData = Omit<ApplicationProps, 'id' | 'notes' | 'status' | 'effective_status' | 'created_at'> & { notes: string }
 
 interface ApplicationFormProps {
   application?: ApplicationProps
@@ -14,7 +15,7 @@ interface ApplicationFormProps {
   onUpdated?: (application: ApplicationProps) => void
 }
 
-const initialFormData: FormData = {
+const initialFormData: ApplicationFormData = {
   company: '',
   role: '',
   location: '',
@@ -26,7 +27,7 @@ const initialFormData: FormData = {
 }
 
 export default function ApplicationForm({ application, onCreated, onUpdated }: ApplicationFormProps) {
-  const [formData, setFormData] = useState<FormData>(application
+  const [formData, setFormData] = useState<ApplicationFormData>(application
     ? {
       company: application.company,
       role: application.role,
@@ -41,9 +42,6 @@ export default function ApplicationForm({ application, onCreated, onUpdated }: A
 
   const todaysDate = new Date().toLocaleDateString('en-CA')
 
-
-
-
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -51,17 +49,33 @@ export default function ApplicationForm({ application, onCreated, onUpdated }: A
   const method = isEditing ? 'PATCH' : 'POST'
 
   const url = isEditing
-    ? `http://localhost:3000/api/applications/${application.id}`
-    : 'http://localhost:3000/api/applications'
+    ? `${API_URL}/applications/${application.id}`
+    : `${API_URL}/applications`
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name, value } = event.target
     setFormData((current) => ({ ...current, [name]: value }))
   }
 
+  // PATCH only the fields the user changed, so untouched fields are never re-validated
+  function getChangedFields(original: ApplicationProps): Partial<ApplicationFormData> {
+    const changes: Partial<ApplicationFormData> = {}
+
+    if (formData.company !== original.company) changes.company = formData.company
+    if (formData.role !== original.role) changes.role = formData.role
+    if (formData.location !== original.location) changes.location = formData.location
+    if (formData.applied_date !== original.applied_date.slice(0, 10)) changes.applied_date = formData.applied_date
+    if (formData.difficulty !== original.difficulty) changes.difficulty = formData.difficulty
+    if (formData.application_type !== original.application_type) changes.application_type = formData.application_type
+    if (formData.source !== original.source) changes.source = formData.source
+    // '' is sent on purpose so notes can be cleared
+    if (formData.notes !== (original.notes ?? '')) changes.notes = formData.notes.trim()
+
+    return changes
+  }
+
   async function submitForm(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSubmitting(true)
     setError(null)
 
     if (formData.applied_date > todaysDate) {
@@ -69,19 +83,27 @@ export default function ApplicationForm({ application, onCreated, onUpdated }: A
       return
     }
 
+    const body = isEditing
+      ? getChangedFields(application)
+      : { ...formData, notes: formData.notes.trim() || undefined }
+
+    if (isEditing && Object.keys(body).length === 0) {
+      onUpdated?.(application)
+      return
+    }
+
+    setSubmitting(true)
+
     try {
       const response = await fetch(url, {
         method: method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          notes: formData.notes.trim() || undefined,
-        }),
+        body: JSON.stringify(body),
       })
 
       if (!response.ok) {
         const data = await response.json().catch(() => null)
-        throw new Error(data?.error ?? `Failed to ${isEditing ? 'update' : 'add'} application`)
+        throw new Error(data?.message ?? data?.error ?? `Failed to ${isEditing ? 'update' : 'add'} application`)
       }
 
       const savedApplication: ApplicationProps = await response.json()
@@ -163,7 +185,7 @@ export default function ApplicationForm({ application, onCreated, onUpdated }: A
 
           <SelectContent>
             <SelectItem value="fair-game">Fair Game</SelectItem>
-            <SelectItem value="reach">reach</SelectItem>
+            <SelectItem value="reach">Reach</SelectItem>
             <SelectItem value="moonshot">Moonshot</SelectItem>
           </SelectContent>
         </Select>

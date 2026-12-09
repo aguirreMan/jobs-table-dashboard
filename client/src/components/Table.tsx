@@ -1,4 +1,4 @@
-import { useState, } from 'react'
+import { useState, useMemo } from 'react'
 import type { ApplicationProps, ApplicationStatus, SettableStatus } from '@/types'
 import StatusSelector from './StatusSelector'
 import ApplicationActions from './ApplicationActions'
@@ -12,13 +12,13 @@ interface TableProps {
   onDelete: (id: number) => Promise<void>
   deletingId: number | null
   onUpdated: (application: ApplicationProps) => void
-
 }
 
-
 export default function Table({ applications, onStatusChange, updatingId, onDelete, deletingId, onUpdated }: TableProps) {
+  console.count('Table render')
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | 'all'>('all')
+  const [notesExpanded, setNotesExpanded] = useState<number | null>(null)
 
   function colorRow(status: ApplicationStatus) {
     switch (status) {
@@ -35,14 +35,17 @@ export default function Table({ applications, onStatusChange, updatingId, onDele
     }
   }
 
+  function toggleNotes(id: number) {
+    setNotesExpanded((currentId) =>
+      currentId === id ? null : id
+    )
+  }
 
   const difficultyColor: Record<string, string> = {
     'fair-game': 'text-difficulty-fair-game',
     'reach': 'text-difficulty-reach',
     'moonshot': 'text-difficulty-moonshot',
   }
-
-
 
   function formatDate(date: string) {
     const options = {
@@ -54,25 +57,38 @@ export default function Table({ applications, onStatusChange, updatingId, onDele
     return new Date(date).toLocaleDateString('en-US', options)
   }
 
-  const filteredApplications = applications.filter((application) => {
-    const matchesSearch =
-      application.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      application.role.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredApplications = useMemo(() => {
+    const query = searchQuery.toLowerCase()
 
-    const matchesStatus =
-      statusFilter === 'all' ||
-      application.effective_status === statusFilter
+    return applications.filter((application) => {
+      const matchesSearch =
+        application.company.toLowerCase().includes(query) ||
+        application.role.toLowerCase().includes(query)
 
-    return matchesSearch && matchesStatus
-  })
+      const matchesStatus =
+        statusFilter === 'all' ||
+        application.effective_status === statusFilter
 
-  const activeCount = applications.filter(a => a.effective_status === 'active').length
-  const contactedCount = applications.filter(a => a.effective_status === 'contacted').length
-  const rejectedCount = applications.filter(a => a.effective_status === 'rejected').length
-  const ghostedCount = applications.filter(a => a.effective_status === 'ghosted').length
+      return matchesSearch && matchesStatus
+    })
+  }, [applications, searchQuery, statusFilter])
+
+
+  const groupApplications = useMemo(() => {
+    console.count('Grouping applications')
+
+    return Object.groupBy(
+      applications,
+      app => app.effective_status
+    )
+  }, [applications])
+
+  const activeCount = groupApplications.active?.length ?? 0
+  const contactedCount = groupApplications.contacted?.length ?? 0
+  const rejectedCount = groupApplications.rejected?.length ?? 0
+  const ghostedCount = groupApplications.ghosted?.length ?? 0
 
   return (
-    // Responsive wrapper prevents layout breaking on small screens
     <>
       <SearchBar
         onSearch={setSearchQuery}
@@ -90,8 +106,6 @@ export default function Table({ applications, onStatusChange, updatingId, onDele
           <TabsTrigger value="ghosted">Ghosted ({ghostedCount})</TabsTrigger>
         </TabsList>
       </Tabs>
-
-
 
       <div className="w-full overflow-x-auto mt-10 rounded-xl border border-border shadow-sm">
         <table className="w-full border-collapse text-left text-sm text-card-foreground">
@@ -150,8 +164,23 @@ export default function Table({ applications, onStatusChange, updatingId, onDele
                   {application.effective_status}
                 </td>
 
-                <td className="px-6 py-4 max-w-xs text-muted-foreground truncate">
-                  {application.notes}
+                <td className="px-6 py-4 max-w-xs text-muted-foreground">
+                  {application.notes && (
+                    <button
+                      type="button"
+                      aria-expanded={notesExpanded === application.id}
+                      onClick={() => toggleNotes(application.id)}
+                      className={`block w-full max-w-xs text-left cursor-pointer
+                      focus-visible:outline-2 focus-visible:outline-offset-2
+                      focus-visible:outline-ring
+                      ${notesExpanded === application.id
+                          ? "whitespace-pre-wrap wrap-anywhere"
+                          : "truncate"
+                        }`}
+                    >
+                      {application.notes}
+                    </button>
+                  )}
                 </td>
 
                 <td className="px-6 py-4 whitespace-nowrap">
