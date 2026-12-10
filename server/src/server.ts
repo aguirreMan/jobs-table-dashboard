@@ -2,6 +2,8 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import router from './Routes/application.route'
+import { createExpressMiddleware } from '@trpc/server/adapters/express'
+import { appRouter } from './trpc/trpc'
 
 
 const app = express()
@@ -15,6 +17,9 @@ const corsOption = {
 
 app.use(express.json())
 app.use(cors(corsOption))
+app.use('/trpc', createExpressMiddleware({
+  router: appRouter,
+}))
 app.use('/api', router)
 
 

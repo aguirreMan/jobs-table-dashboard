@@ -4,6 +4,7 @@ import Table from './components/Table'
 import ApplicationDialog from './components/ApplicationDialog'
 import TableLegend from './components/TableLegend'
 import { API_URL } from './lib/api'
+import { trpc } from './utils/trpc'
 
 function App() {
   const [applications, setApplications] = useState<ApplicationProps[]>([])
@@ -15,13 +16,7 @@ function App() {
 
     async function fetchApplications() {
       try {
-        const response = await fetch(`${API_URL}/applications`, { signal: abortController.signal })
-
-        if (!response.ok) {
-          throw new Error('Failed to fetch applications')
-        }
-
-        const data: ApplicationProps[] = await response.json()
+        const data = await trpc.getApplications.query(undefined, { signal: abortController.signal })
 
         if (!abortController.signal.aborted) {
           setApplications((currentApplications) => {
